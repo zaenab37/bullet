@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roblox Script</title>
+  <style>
+    body {
+      font-family: Consolas, "Courier New", monospace;
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      margin: 0;
+      padding: 20px;
+    }
+    pre {
+      background: #1e1e1e;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+    code {
+      font-size: 14px;
+      line-height: 1.5;
+      display: block;
+    }
+    h1 {
+      color: #61dafb;
+      font-size: 20px;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Roblox Lua Script</h1>
+  <pre><code>
+-- Variables
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local launchBullet = ReplicatedStorage:WaitForChild("LaunchBullet")
+local destroyBullet = ReplicatedStorage:WaitForChild("DestroyBullet")
+local destroyEnemy = ReplicatedStorage:WaitForChild("DestroyEnemy")
+local pingChecker = ReplicatedStorage:WaitForChild("Ping")
+
+local bullet = ReplicatedStorage.Bullet
+local currentPing = {}
+
+-- Function
+launchBullet.OnServerInvoke = function(player, position, velocity)
+    local bulletClone = bullet:Clone()
+    bulletClone.Velocity = velocity
+    local ping = 0
+
+    if currentPing[player] then
+        ping = currentPing[player]
+    end
+
+    local offset = ping * velocity * 1.5
+    bulletClone.Position = position + offset
+    local mass = bulletClone:GetMass()
+    bulletClone.VectorForce.Force = Vector3.new(0, 1, 0) * mass * game.Workspace.Gravity
+
+    bulletClone.Parent = game.Workspace
+    bulletClone:SetNetworkOwner(nil)
+    return bulletClone
+end
+
+local function onDestroyBullet(player, bullet)
+    bullet:Destroy()
+end
+
+local function onDestroyEnemy(player, enemy)
+    enemy:Destroy()
+    local enemyStat = player.leaderstats:WaitForChild("Score")
+    enemyStat.Value = enemyStat.Value + 1
+end
+
+local function onPlayerAdded(player)
+    while player and wait(2) do
+        local start = tick()
+        pingChecker:InvokeClient(player)
+        local ping = tick() - start
+        currentPing[player] = ping
+    end
+end
+
+local function onPlayerRemoving(player)
+    currentPing[player] = nil
+end
+
+-- Event
+destroyBullet.OnServerEvent:Connect(onDestroyBullet)
+destroyEnemy.OnServerEvent:Connect(onDestroyEnemy)
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+  </code></pre>
+</body>
+</html>
